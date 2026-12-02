@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0;background:#000;overflow:hidden}canvas{position:fixed;inset:0}#tap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#4da6ff;color:#fff;padding:10px 20px;border-radius:20px;z-index:10;display:none;cursor:pointer;font-family:sans-serif}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tap" onclick="nyala()">Tap sekali buat nyalain lagu</div>
+<audio id="lagu" loop autoplay playsinline src="blue.mp3"></audio>
+<script>
+let cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=innerWidth;cv.height=innerHeight;
+let W=cv.width,H=cv.height;
+
+// MATRIX LOVE - JANGAN DIHAPUS, TETEP JALAN SAMPE AKHIR
+let cols=Math.floor(W/18),drops=[];
+for(let i=0;i<cols;i++) drops[i]=Math.random()*-50;
+let chars="I LOVE YOU".split("");
+function matrix(){
+ ctx.fillStyle="rgba(0,0,0,0.10)";ctx.fillRect(0,0,W,H);
+ ctx.font="bold 15px monospace";
+ for(let i=0;i<cols;i++){
+  ctx.fillStyle="#4da6ff";ctx.globalAlpha=0.65;
+  ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*18,drops[i]*16);
+  ctx.globalAlpha=1;
+  if(drops[i]*16>H && Math.random()>0.98) drops[i]=0;
+  drops[i]+=0.8;
+ }
+}
+let parts=[], phase="gather", phaseTime=0;
+function makeText(text,isHeart){
+ let off=document.createElement('canvas');off.width=W;off.height=H;
+ let o=off.getContext('2d');
+ if(isHeart){
+  o.fillStyle="#fff";
+  for(let t=0;t<Math.PI*2;t+=0.008){
+   let x=16*Math.pow(Math.sin(t),3), y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+   o.fillRect(W/2+x*13, H/2-y*13-20, 5,5);
+  }
+ } else {
+  o.font="bold "+Math.min(W*0.55,200)+"px Arial";
+  o.textAlign="center";o.textBaseline="middle";
+  o.fillStyle="#fff";o.fillText(text,W/2,H/2);
+ }
+ let d=o.getImageData(0,0,W,H).data;
+ parts=[];
+ for(let y=0;y<H;y+=5){for(let x=0;x<W;x+=5){
+  if(d[(y*W+x)*4+3]>128){
+   let a=Math.random()*Math.PI*2, r=Math.max(W,H)*0.6;
+   parts.push({tx:x,ty:y,x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r});
+  }
+ }}
+ phase="gather";phaseTime=0;
+}
+function drawParts(isFinal){
+ parts.forEach(p=>{
+  if(phase==="gather"){p.x+=(p.tx-p.x)*0.08; p.y+=(p.ty-p.y)*0.08;}
+  else if(phase==="hold"){p.x+=Math.sin(p.tx+p.ty)*0.2;}
+  else if(phase==="explode"){let dx=p.x-W/2, dy=p.y-H/2, len=Math.sqrt(dx*dx+dy*dy)||1;p.x+=dx/len*4; p.y+=dy/len*4;}
+  ctx.beginPath();ctx.arc(p.x,p.y,3.2,0,Math.PI*2);
+  ctx.fillStyle=isFinal?"#ff9ecf":"#ffffff";
+  ctx.shadowBlur=12;ctx.shadowColor=isFinal?"#ff9ecf":"#ffffff";ctx.fill();
+ });
+ ctx.shadowBlur=0;
+}
+let seq=["3","2","1","You","Are","My","Love"];
+let idx=0, finalMode=false;
+makeText(seq[0],false);
+function loop(){
+ matrix();drawParts(finalMode);
+ if(finalMode){
+  ctx.font="bold "+Math.min(W*0.07,30)+"px Arial";ctx.textAlign="center";
+  ctx.fillStyle="#fff";ctx.shadowBlur=25;ctx.shadowColor="#ff9ecf";
+  ctx.fillText("I LOVE YOU SAYANG",W/2,H/2+10);ctx.shadowBlur=0;
+ }
+ phaseTime++;
+ if(!finalMode){
+  if(phase==="gather" && phaseTime>60){phase="hold";phaseTime=0}
+  else if(phase==="hold" && phaseTime>80){phase="explode";phaseTime=0}
+  else if(phase==="explode" && phaseTime>25){
+   idx++;
+   if(idx<seq.length){makeText(seq[idx],false)}
+   else{makeText("",true);finalMode=true}
+  }
+ }
+ requestAnimationFrame(loop);
+}
+loop();
+let lagu=document.getElementById('lagu');
+lagu.play().catch(()=>{document.getElementById('tap').style.display='block'});
+function nyala(){lagu.play();document.getElementById('tap').style.display='none'}
+</script>
+</body>
+</html>
